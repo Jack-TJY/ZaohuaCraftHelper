@@ -37,7 +37,6 @@ namespace ZaohuaAutoCraft.Solver
         public class TypeProfile
         {
             public string Key;
-            public int Type;
             public int Area;
             public int Placements;
             /// <summary>该类型在单盘的数量上界（面积 / 位置数 / 染色容量 的最小值）。</summary>
@@ -48,8 +47,6 @@ namespace ZaohuaAutoCraft.Solver
 
         public class BoardProfile
         {
-            public int Width;
-            public int Height;
             /// <summary>[schemeIndex * Classes + class] 该染色类的格子容量。</summary>
             public int[] Capacity;
             public List<TypeProfile> Types = new List<TypeProfile>();
@@ -98,8 +95,7 @@ namespace ZaohuaAutoCraft.Solver
             {
                 return null;
             }
-            var profile = new BoardProfile { Width = grid.Width, Height = grid.Height };
-            int totalClasses = Schemes.Sum(s => s.Classes);
+            var profile = new BoardProfile();
             profile.Capacity = new int[Schemes.Count * 9];
             // 容量：统计每染色类的格子数
             var cap = new int[Schemes.Count][];
@@ -215,32 +211,6 @@ namespace ZaohuaAutoCraft.Solver
             }
             string key = Packer.GetType(shape).Key;
             return board.Types.FirstOrDefault(t => t.Key == key && t.Area == shape.Count);
-        }
-
-        /// <summary>固定数量组合的预检（必要条件）：返回 null 表示通过，否则给出拒绝证据。</summary>
-        public static string CheckCounts(BoardProfile board, Dictionary<string, int> typeCounts, Dictionary<string, List<Cell>> shapeOfType)
-        {
-            if (board == null)
-            {
-                return null;
-            }
-            foreach (var kv in typeCounts)
-            {
-                if (!shapeOfType.TryGetValue(kv.Key, out var shape))
-                {
-                    continue;
-                }
-                var tp = board.Types.FirstOrDefault(t => t.Key == kv.Key);
-                if (tp == null)
-                {
-                    continue;
-                }
-                if (kv.Value > tp.Upper)
-                {
-                    return $"形状类型{kv.Key}数量{kv.Value}超过上界{tp.Upper}";
-                }
-            }
-            return null;
         }
     }
 }

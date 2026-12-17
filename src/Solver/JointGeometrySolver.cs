@@ -98,7 +98,6 @@ namespace ZaohuaAutoCraft.Solver
                 typeOf[i] = ti;
             }
             // 3. 每类型每盘的合法位置（去重）
-            var places = new List<List<Plc>>(); // 按 type*2+side 展开
             var placesByKey = new Dictionary<int, List<Plc>>();
             foreach (var kv in typeIndex.OrderBy(k => k.Key, StringComparer.Ordinal))
             {
@@ -469,7 +468,6 @@ namespace ZaohuaAutoCraft.Solver
                 return res;
             }
             // 8. 提取：每个类型把 q 件分配给具体材料实例（按材料顺序）并把位置回填
-            var typeQ = new Dictionary<int, int>(); // type*2+side -> remaining count
             var typePlacements = new Dictionary<int, List<Plc>>();
             foreach (var p in allPlaces)
             {

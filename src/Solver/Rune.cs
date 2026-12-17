@@ -76,9 +76,6 @@ namespace ZaohuaAutoCraft.Solver
 
         public int TopK = 3;
 
-        /// <summary>MaxRuneLevel 模式：与 Runes 对齐的每符文目标等级。</summary>
-        public int[] TargetLevel;
-
         /// <summary>MaxRuneLevel 模式：与 Runes 对齐的「优先符文」标记（优先符文尽量满级）。</summary>
         public bool[] Priority;
 

@@ -102,7 +102,6 @@ namespace ZaohuaAutoCraft.Solver
             public int[] Need;
             public int TargetAttr = -1;
             public RuneEvaluator Eval;
-            public MaterialPolicy Policy = MaterialPolicy.MaxRepeatCount;
             public long EndMs;
             public Stopwatch Sw;
             public int SolveCalls;
@@ -208,7 +207,6 @@ namespace ZaohuaAutoCraft.Solver
                     Need = need,
                     TargetAttr = ta,
                     Eval = new RuneEvaluator(runes, bonus),
-                    Policy = policy,
                     EndMs = endMs,
                     Sw = sw,
                 };

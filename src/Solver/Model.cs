@@ -152,9 +152,6 @@ namespace ZaohuaAutoCraft.Solver
 
         public DrugMode Mode = DrugMode.MinPieces;
 
-        /// <summary>每种材料至少要够炼的批数（MaxBatches 模式下由求解器自己找）。</summary>
-        public int Batch = 1;
-
         public int MaxPieces = 24;
 
         public int TimeLimitMs = 1000;
@@ -182,8 +179,6 @@ namespace ZaohuaAutoCraft.Solver
         public int PieceCount => Placements.Count;
 
         public int MaxGrade;
-
-        public int GradeSum;
 
         public long Price;
 

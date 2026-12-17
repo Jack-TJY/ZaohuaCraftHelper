@@ -6,7 +6,7 @@ namespace ZaohuaAutoCraft.Solver
     /// <summary>
     /// 符文结算（移植 CraftingEquipmentCell.RefreshCraftingInfo / GetAttrDic）：
     /// 炼器只看属性总值、不看摆位。等级 = min(floor(属性/要求)) 封顶 maxStacks；
-    /// 品阶分 = Σ 权重×等级；法器属性 = 冰风雷×10 取最大，并列或全零为 0。
+    /// 品阶分 = Σ 权重×等级；法器属性 = 冰风雷×10 后按游戏顺序比较。
     /// </summary>
     public class RuneEvaluator
     {
@@ -14,16 +14,10 @@ namespace ZaohuaAutoCraft.Solver
 
         readonly int[] bonus;
 
-        /// <summary>品阶阈值（CommonConst.CraftingItemGradeRequirementWeight），可选。</summary>
-        readonly int[] gradeThresholds;
-
-        public int RuneCount => runes.Count;
-
-        public RuneEvaluator(List<Rune> runes, int[] bonus, int[] gradeThresholds = null)
+        public RuneEvaluator(List<Rune> runes, int[] bonus)
         {
             this.runes = runes ?? new List<Rune>();
             this.bonus = bonus ?? new int[Attr.Count];
-            this.gradeThresholds = gradeThresholds;
         }
 
         /// <summary>由摆法算属性总值（阳加阴减 + 炉/天赋加成）。</summary>
@@ -87,7 +81,7 @@ namespace ZaohuaAutoCraft.Solver
             return result;
         }
 
-        /// <summary>法器属性：冰(5)/风(6)/雷(7)×10、其余×1 取最大；并列或全零为 0。取值 0–7（游戏枚举 +1）。</summary>
+        /// <summary>法器属性：冰、风、雷按 10 倍计分。普通属性并列最高或全零时返回 0。</summary>
         public static int ItemAttrOf(int[] attrs)
         {
             int attr = 0;
@@ -106,28 +100,11 @@ namespace ZaohuaAutoCraft.Solver
                 }
                 else if (attrs[d] == best)
                 {
-                    attr = 0; // 与游戏一致：并列判无属性
+                    // 游戏用原值判断相等，因此冰、风、雷加权后追平时保留先前结果。
+                    attr = 0;
                 }
             }
             return attr;
-        }
-
-        /// <summary>品阶档位（0-based，对应游戏 gradeId 200 + tier）；无阈值表或无生效符文返回 -1。</summary>
-        public int GradeTier(long gradeScore)
-        {
-            if (gradeThresholds == null || gradeScore <= 0)
-            {
-                return -1;
-            }
-            int tier = -1;
-            for (int i = 0; i < gradeThresholds.Length; i++)
-            {
-                if (gradeScore >= gradeThresholds[i])
-                {
-                    tier = i;
-                }
-            }
-            return tier;
         }
     }
 }

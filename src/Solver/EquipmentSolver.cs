@@ -23,16 +23,12 @@ namespace ZaohuaAutoCraft.Solver
 
             public int Size;
 
-            public int Type;
-
             public int Grade;
         }
 
         readonly EquipmentRequest req;
 
         readonly List<Unit> units = new List<Unit>();
-
-        readonly List<List<Cell>> typeShapes = new List<List<Cell>>();
 
         readonly Dictionary<string, int> typeIds = new Dictionary<string, int>();
 
@@ -75,7 +71,6 @@ namespace ZaohuaAutoCraft.Solver
         class PackOutcome
         {
             public EquipmentSolution Solution;
-            public bool Failed;
             public bool ProvenImpossible;
             public Side FailedSide;
             public Dictionary<string, int> FailCounts;
@@ -175,57 +170,6 @@ namespace ZaohuaAutoCraft.Solver
             return r;
         }
 
-        /// <summary>凑不出时的缺口诊断：理论最大属性（正放阳负放阴，忽略面积）不足以满足哪个符文的哪一维。</summary>
-        string ShortfallText()
-        {
-            try
-            {
-                var max = (int[])req.Bonus.Clone();
-                foreach (var m in req.Materials)
-                {
-                    if (m.Stock <= 0 || m.Shape.Count == 0 || m.Attrs.All(v => v == 0))
-                    {
-                        continue;
-                    }
-                    long stock = Math.Min(m.Stock, 100000L);
-                    for (int d = 0; d < Attr.Count; d++)
-                    {
-                        int a = m.Attrs[d];
-                        if (a > 0)
-                        {
-                            max[d] += (int)(a * stock);
-                        }
-                        else if (a < 0)
-                        {
-                            max[d] += (int)(-a * stock);
-                        }
-                    }
-                }
-                var shorts = new List<string>();
-                foreach (var r in req.Runes)
-                {
-                    for (int d = 0; d < Attr.Count; d++)
-                    {
-                        int need = r.Requirement[d];
-                        if (need <= 0)
-                        {
-                            continue;
-                        }
-                        if (max[d] < need)
-                        {
-                            shorts.Add($"{Attr.Names[d]}缺{need - max[d]}");
-                            break;
-                        }
-                    }
-                }
-                return shorts.Count > 0 ? "；缺口：" + string.Join("、", shorts) : "";
-            }
-            catch
-            {
-                return "";
-            }
-        }
-
         void Finalize(EquipmentSolution s)
         {
             s.MaxGrade = s.Placements.Count == 0 ? 0 : s.Placements.Max(p => p.Material.Grade);
@@ -247,9 +191,8 @@ namespace ZaohuaAutoCraft.Solver
             string key = Packer.GetType(shape).Key;
             if (!typeIds.TryGetValue(key, out int id))
             {
-                id = typeShapes.Count;
+                id = typeIds.Count;
                 typeIds[key] = id;
-                typeShapes.Add(shape);
             }
             return id;
         }
@@ -258,7 +201,6 @@ namespace ZaohuaAutoCraft.Solver
         {
             var mats = req.Materials;
             units.Clear();
-            typeShapes.Clear();
             typeIds.Clear();
             packCache.Clear();
             Array.Clear(maxReachable, 0, maxReachable.Length);
@@ -286,7 +228,7 @@ namespace ZaohuaAutoCraft.Solver
                     string key = (int)side + ":" + string.Join(",", contrib) + ":" + type + ":" + m.Grade;
                     if (!byKey.TryGetValue(key, out var unit))
                     {
-                        unit = new Unit { Side = side, Contrib = contrib, Size = m.Shape.Count, Type = type, Grade = m.Grade };
+                        unit = new Unit { Side = side, Contrib = contrib, Size = m.Shape.Count, Grade = m.Grade };
                         byKey[key] = unit;
                         units.Add(unit);
                     }
@@ -677,7 +619,7 @@ namespace ZaohuaAutoCraft.Solver
         // ───────────────────────── 其余模式（阶段 3c） ─────────────────────────
 
         /// <summary>模式专属次要收益（越大越好），用于提级选材的平局裁决。</summary>
-        long TieOf(EquipmentMode mode, int[] oldAttrs, int[] newAttrs, RuneResult oldR, RuneResult newR, Material m)
+        long TieOf(EquipmentMode mode, int[] oldAttrs, int[] newAttrs, Material m)
         {
             switch (mode)
             {
@@ -764,7 +706,7 @@ namespace ZaohuaAutoCraft.Solver
                         {
                             continue;
                         }
-                        long tie = TieOf(mode, attrs, na, cur, nr, m);
+                        long tie = TieOf(mode, attrs, na, m);
                         bool better;
                         if (!hasBest)
                         {
@@ -840,7 +782,7 @@ namespace ZaohuaAutoCraft.Solver
         }
 
         /// <summary>找一件能提升目标属性、且放得下的材料（收益最高）。</summary>
-        (Material mat, Side side) FindTargetMat(int ta, int[] attrs, Dictionary<Material, long> stock, int[] area)
+        (Material mat, Side side) FindTargetMat(int ta, Dictionary<Material, long> stock, int[] area)
         {
             Material best = null;
             Side bestSide = Side.Yang;
@@ -933,7 +875,7 @@ namespace ZaohuaAutoCraft.Solver
             var cur = eval.Evaluate(attrs);
             if (RuneEvaluator.ItemAttrOf(attrs) != ta)
             {
-                var t = FindTargetMat(ta, attrs, stockLeft, area);
+                var t = FindTargetMat(ta, stockLeft, area);
                 if (t.mat != null)
                 {
                     items.Add((t.mat, t.side));
@@ -969,7 +911,7 @@ namespace ZaohuaAutoCraft.Solver
                     stockCopy[r.mat]--;
                     var areaCopy = (int[])area.Clone();
                     areaCopy[(int)r.side] += r.mat.Shape.Count;
-                    var c = FindTargetMat(ta, na, stockCopy, areaCopy);
+                    var c = FindTargetMat(ta, stockCopy, areaCopy);
                     if (c.mat != null)
                     {
                         items.Add((r.mat, r.side));
@@ -1603,12 +1545,10 @@ namespace ZaohuaAutoCraft.Solver
                 var qFull = JointGeometrySolver.Solve(req.Materials, req.Runes, req.Bonus, req.Yang, req.Yin, Math.Min(2.0, remain / 1000.0 * 0.2), req.TargetAttr, Math.Max(1, CpSatQuantity.Workers), req.PriorityGroup, req.MaterialPolicy, fullTarget);
                 roundLog.Add($"联合几何·满级检查 {qFull.Status} {qFull.ElapsedMs}ms 件{qFull.Items.Count}");
                 JointGeometrySolver.Candidate cand;
-                int[] targetLevel;
                 int[] coverage = null;
                 if (qFull.Items.Count > 0)
                 {
                     cand = qFull;
-                    targetLevel = fullTarget;
                 }
                 else
                 {
@@ -1756,7 +1696,6 @@ namespace ZaohuaAutoCraft.Solver
                     {
                         cand = q1;
                         coverage = cov;
-                        targetLevel = null;
                     }
                     else
                     {
@@ -1765,7 +1704,6 @@ namespace ZaohuaAutoCraft.Solver
                         var qb = JointGeometrySolver.Solve(req.Materials, req.Runes, req.Bonus, req.Yang, req.Yin, Math.Max(0.3, qBudget / 1000.0), req.TargetAttr, Math.Max(1, CpSatQuantity.Workers), req.PriorityGroup, req.MaterialPolicy, null);
                         roundLog.Add($"联合几何·质量 {qb.Status} {qb.ElapsedMs}ms 等级[{string.Join(",", qb.Level)}] 覆盖键{CoverageKey(qb.Level)}");
                         cand = qb;
-                        targetLevel = qb != null ? qb.Level : null;
                     }
                 }
                 // 阶段2：质量锁定后真正优化材料（报告 §5.2/§5.4：用 materialGoal 显式进入材料分支）
@@ -2423,7 +2361,7 @@ namespace ZaohuaAutoCraft.Solver
                         counts.TryGetValue(shapeKey, out var c);
                         counts[shapeKey] = c + 1;
                     }
-                    return new PackOutcome { Failed = true, ProvenImpossible = !packed.TimedOut, FailedSide = side, FailCounts = counts };
+                    return new PackOutcome { ProvenImpossible = !packed.TimedOut, FailedSide = side, FailCounts = counts };
                 }
                 for (int i = 0; i < pieces.Count; i++)
                 {

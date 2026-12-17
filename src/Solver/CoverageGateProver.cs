@@ -54,9 +54,6 @@ namespace ZaohuaAutoCraft.Solver
         /// <summary>Feasible 时的摆法：材料、阴阳面、盘内坐标(x,y)、旋转。</summary>
         public List<(Material mat, Side side, int x, int y, int rot)> Items = new List<(Material, Side, int, int, int)>();
 
-        /// <summary>Feasible 时命中的最小等级向量（实际等级请由调用方按摆法结算，只会不低于它）。</summary>
-        public int[] Level = new int[0];
-
         /// <summary>诊断文本（结论 / 枚举数 / 放弃原因 / 用时），供日志输出。</summary>
         public string Detail = "";
 
@@ -238,7 +235,6 @@ namespace ZaohuaAutoCraft.Solver
                             // 两面都装得下 ⇒ 找到一个满足覆盖门槛的真实方案 ⇒ Feasible，带回摆法供调用方复核
                             res.Outcome = GateOutcome.Feasible;
                             res.Items = witness;
-                            res.Level = (int[])vec.Clone();
                             res.Detail = $"等级向量[{string.Join(",", vec)}]装填成功（门槛可行，件{witness.Count}）";
                             res.ElapsedMs = sw.ElapsedMilliseconds;
                             return res;
@@ -466,53 +462,6 @@ namespace ZaohuaAutoCraft.Solver
                 result.Clear();
             }
             return result;
-        }
-
-        /// <summary>覆盖门槛是否被等级向量满足。</summary>
-        static bool SatisfiesCoverage(int[] vec, int[] need)
-        {
-            for (int l = 1; l <= need.Length; l++)
-            {
-                int want = need[l - 1];
-                if (want <= 0)
-                {
-                    continue;
-                }
-                int have = 0;
-                for (int i = 0; i < vec.Length; i++)
-                {
-                    if (vec[i] >= l)
-                    {
-                        have++;
-                    }
-                }
-                if (have < want)
-                {
-                    return false;
-                }
-            }
-            return true;
-        }
-
-        /// <summary>最小性：每个正分量再降 1 都会破坏覆盖门槛。</summary>
-        static bool IsMinimal(int[] vec, int[] need)
-        {
-            for (int i = 0; i < vec.Length; i++)
-            {
-                if (vec[i] <= 0)
-                {
-                    continue;
-                }
-                int old = vec[i];
-                vec[i] = old - 1;
-                bool still = SatisfiesCoverage(vec, need);
-                vec[i] = old;
-                if (still)
-                {
-                    return false;
-                }
-            }
-            return true;
         }
     }
 }

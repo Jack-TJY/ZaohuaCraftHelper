@@ -15,9 +15,6 @@ namespace ZaohuaAutoCraft.Solver
         {
             public int Rotate;
 
-            /// <summary>游戏旋转后的坐标（未平移）。</summary>
-            public Cell[] Rotated;
-
             /// <summary>以扫描序第一个格为原点的偏移。</summary>
             public Cell[] Offsets;
 
@@ -85,7 +82,6 @@ namespace ZaohuaAutoCraft.Solver
                     t.Orientations.Add(new Orientation
                     {
                         Rotate = d,
-                        Rotated = rotated,
                         Anchor = anchor,
                         Offsets = rotated.Select(c => new Cell(c.X - anchor.X, c.Y - anchor.Y)).ToArray()
                     });

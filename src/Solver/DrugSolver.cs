@@ -143,7 +143,6 @@ namespace ZaohuaAutoCraft.Solver
         void Finalize(Solution s)
         {
             s.MaxGrade = s.Placements.Count == 0 ? 0 : s.Placements.Max(p => p.Material.Grade);
-            s.GradeSum = s.Placements.Sum(p => p.Material.Grade);
             s.Price = s.Placements.Sum(p => (long)p.Material.Price);
             if (eval != null)
             {
